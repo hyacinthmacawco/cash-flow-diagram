@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hm-cash-flow-diagram — vanilla JS cash flow diagrams for financial engineering</title>
+<meta name="description" content="Live examples of hm-cash-flow-diagram, a dependency-free vanilla JavaScript cash flow diagram control for financial engineering.">
+<style>
+  :root {
+    --ink: #1e293b; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc;
+    --card: #ffffff; --accent: #0f766e; --code-bg: #0f172a; --code-ink: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.02em; }
+  header h1 code { font-size: 26px; color: var(--accent); }
+  header p.tag { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
+  .badges a { color: var(--accent); text-decoration: none; font-size: 14px; margin-right: 16px; }
+  .badges a:hover { text-decoration: underline; }
+  section.card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 22px; margin-top: 24px;
+  }
+  section.card h2 { margin: 0 0 6px; font-size: 19px; }
+  section.card p.desc { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .diagram { width: 100%; }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.5;
+    margin: 14px 0 0;
+  }
+  pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .controls input[type="number"] { width: 80px; }
+  .controls input, .controls select {
+    padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit;
+  }
+  button {
+    padding: 6px 14px; border: 1px solid var(--accent); border-radius: 6px;
+    background: var(--accent); color: #fff; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:hover { filter: brightness(1.1); }
+  textarea {
+    width: 100%; min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--code-bg); color: var(--code-ink); resize: vertical;
+  }
+  #play-status { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 8px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1><code>hm-cash-flow-diagram</code></h1>
+  <p class="tag">A dependency-free vanilla JavaScript cash flow diagram control for financial engineering.
+  One file, SVG-rendered, responsive, CDN-ready.</p>
+  <div class="badges">
+    <a href="https://github.com/hyacinthmacawco/cash-flow-diagram">GitHub repository</a>
+    <a href="https://cdn.jsdelivr.net/gh/hyacinthmacawco/cash-flow-diagram@development/hm-cash-flow-diagram.js">jsDelivr CDN</a>
+  </div>
+  <pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/hyacinthmacawco/cash-flow-diagram@development/hm-cash-flow-diagram.js"&gt;&lt;/script&gt;</code></pre>
+</header>
+
+<section class="card">
+  <h2>1 · Engineering economy: present outlay, uniform series</h2>
+  <p class="desc">The textbook diagram: invest $1,000 today, receive $300 at the end of each of the next 5 years.
+  With <code>rate</code> and <code>showNPV</code>, the control annotates i and computes the net present value.</p>
+  <div class="diagram" id="ex1"></div>
+  <details><summary>Show code</summary><pre><code id="code1"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>2 · Loan amortization</h2>
+  <p class="desc">Borrow $20,000 at t = 0 (inflow to the borrower), repay five equal annual payments at 8%.
+  The payment is computed with the capital-recovery factor A = P·i / (1 − (1+i)<sup>−n</sup>).</p>
+  <div class="diagram" id="ex2"></div>
+  <details><summary>Show code</summary><pre><code id="code2"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>3 · Bond pricing</h2>
+  <p class="desc">A 5-year, 6% annual-coupon bond priced to yield 7%: pay the price today, collect coupons,
+  and receive the last coupon plus face value at maturity. NPV at the yield is ≈ 0 by construction.</p>
+  <div class="diagram" id="ex3"></div>
+  <details><summary>Show code</summary><pre><code id="code3"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>4 · Capital project with overhaul and salvage</h2>
+  <p class="desc">Irregular flows: an initial outlay, annual net revenues, a mid-life overhaul (two flows in the
+  same period are drawn side by side), and a salvage value at the end. Compact notation keeps labels short.</p>
+  <div class="diagram" id="ex4"></div>
+  <details><summary>Show code</summary><pre><code id="code4"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>5 · Deferred annuity: retirement saving</h2>
+  <p class="desc">Ten annual deposits, then five annual withdrawals — a deferred annuity from the saver's
+  point of view. Arrow direction encodes the sign; amounts are shown as magnitudes.</p>
+  <div class="diagram" id="ex5"></div>
+  <details><summary>Show code</summary><pre><code id="code5"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>6 · Dark theme, EUR, zero-period flow</h2>
+  <p class="desc">Theming and localization: dark palette, Euro amounts formatted for de-DE, a zero flow at
+  t = 3, and per-flow descriptions rendered under the amounts.</p>
+  <div class="diagram" id="ex6"></div>
+  <details><summary>Show code</summary><pre><code id="code6"></code></pre></details>
+</section>
+
+<section class="card">
+  <h2>7 · Interactive playground</h2>
+  <p class="desc">Edit the flows JSON, change the options, and click any arrow — the
+  <code>onFlowClick</code> callback reports the flow. Export the diagram as SVG or PNG.</p>
+  <textarea id="play-flows" spellcheck="false">[
+  { "t": 0, "amount": -1000, "label": "Investment" },
+  { "t": 1, "amount": 200 },
+  { "t": 2, "amount": 400 },
+  { "t": 3, "amount": 600 },
+  { "t": 4, "amount": 800, "label": "Final return" }
+]</textarea>
+  <div class="controls">
+    <label>i <input type="number" id="play-rate" value="0.1" step="0.01" min="-0.99"></label>
+    <label>Theme
+      <select id="play-theme"><option value="light">light</option><option value="dark">dark</option></select>
+    </label>
+    <label><input type="checkbox" id="play-compact"> compact</label>
+    <label><input type="checkbox" id="play-npv" checked> NPV</label>
+    <button id="play-apply">Apply</button>
+    <button id="play-random" class="secondary">Randomize</button>
+    <button id="play-svg" class="secondary">Export SVG</button>
+    <button id="play-png" class="secondary">Export PNG</button>
+  </div>
+  <div class="diagram" id="play"></div>
+  <div id="play-status">Click an arrow…</div>
+  <details><summary>Show code</summary><pre><code>var diagram = new HMCashFlowDiagram('#play', {
+  title: 'Playground',
+  periodLabel: 'Year',
+  rate: 0.1,
+  showNPV: true,
+  flows: JSON.parse(textarea.value),
+  onFlowClick: function (flow) {
+    status.textContent = 'Clicked: period ' + flow.t +
+      ', amount ' + flow.amount + (flow.label ? ' (' + flow.label + ')' : '');
+  }
+});
+
+diagram.update({ theme: 'dark' });   // merge new options and re-render
+diagram.setFlows(newFlows);          // replace the cash flows
+diagram.exportSVG();                 // SVG markup string
+diagram.exportPNG(2).then(function (dataUrl) { /* download */ });
+diagram.destroy();                   // remove listeners and DOM</code></pre></details>
+</section>
+
+<footer>
+  MIT License · <a href="https://github.com/hyacinthmacawco/cash-flow-diagram">hyacinthmacawco/cash-flow-diagram</a>
+  · this page is the usage documentation referenced by the README.
+</footer>
+
+</div>
+
+<script src="./hm-cash-flow-diagram.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  function range(from, to, amount, label) {
+    var out = [];
+    for (var t = from; t <= to; t++) out.push({ t: t, amount: amount, label: label || '' });
+    return out;
+  }
+
+  var examples = [];
+
+  examples.push({
+    id: 'ex1',
+    options: {
+      title: 'Simple investment: P = $1,000, A = $300 for 5 years',
+      periodLabel: 'Year',
+      rate: 0.10,
+      showNPV: true,
+      flows: [{ t: 0, amount: -1000, label: 'P' }].concat(range(1, 5, 300, 'A'))
+    }
+  });
+
+  var loanPayment = 20000 * 0.08 / (1 - Math.pow(1.08, -5));
+  examples.push({
+    id: 'ex2',
+    options: {
+      title: 'Loan: borrow $20,000, repay 5 annual payments at 8%',
+      periodLabel: 'Year',
+      rate: 0.08,
+      flows: [{ t: 0, amount: 20000, label: 'Loan received' }]
+        .concat(range(1, 5, -Math.round(loanPayment * 100) / 100, 'A'))
+    }
+  });
+
+  var bondPrice = 60 * (1 - Math.pow(1.07, -5)) / 0.07 + 1000 * Math.pow(1.07, -5);
+  examples.push({
+    id: 'ex3',
+    options: {
+      title: '5-year bond: 6% coupon, priced to yield 7%',
+      periodLabel: 'Year',
+      rate: 0.07,
+      showNPV: true,
+      flows: [{ t: 0, amount: -bondPrice, label: 'Price' }]
+        .concat(range(1, 4, 60, 'Coupon'))
+        .concat([{ t: 5, amount: 1060, label: 'Coupon + face' }])
+    }
+  });
+
+  examples.push({
+    id: 'ex4',
+    options: {
+      title: 'Capital project at i = 12%',
+      periodLabel: 'Year',
+      rate: 0.12,
+      showNPV: true,
+      compact: true,
+      showDescriptions: true,
+      flows: [{ t: 0, amount: -50000, label: 'Initial outlay' }]
+        .concat(range(1, 8, 12000))
+        .concat([
+          { t: 4, amount: -8000, label: 'Overhaul' },
+          { t: 8, amount: 5000, label: 'Salvage' }
+        ])
+    }
+  });
+
+  examples.push({
+    id: 'ex5',
+    options: {
+      title: 'Deferred annuity: 10 deposits of $5,000, 5 withdrawals of $9,000',
+      periodLabel: 'Year',
+      compact: true,
+      flows: range(0, 9, -5000).concat(range(10, 14, 9000))
+    }
+  });
+
+  examples.push({
+    id: 'ex6',
+    options: {
+      title: 'Irregular flows (EUR, dark theme)',
+      periodLabel: 'Jahr',
+      theme: 'dark',
+      currency: 'EUR',
+      locale: 'de-DE',
+      showDescriptions: true,
+      flows: [
+        { t: 0, amount: -2000, label: 'Einzahlung' },
+        { t: 1, amount: 500 },
+        { t: 2, amount: 1500 },
+        { t: 3, amount: 0, label: 'Kein Fluss' },
+        { t: 4, amount: -750, label: 'Nachschuss' },
+        { t: 5, amount: 2500, label: 'Auszahlung' }
+      ]
+    }
+  });
+
+  examples.forEach(function (ex, idx) {
+    new HMCashFlowDiagram('#' + ex.id, ex.options);
+    var code = document.getElementById('code' + (idx + 1));
+    code.textContent = "new HMCashFlowDiagram('#" + ex.id + "', " +
+      JSON.stringify(ex.options, null, 2) + ');';
+  });
+
+  var status = document.getElementById('play-status');
+  var flowsEl = document.getElementById('play-flows');
+  var rateEl = document.getElementById('play-rate');
+  var themeEl = document.getElementById('play-theme');
+  var compactEl = document.getElementById('play-compact');
+  var npvEl = document.getElementById('play-npv');
+
+  function playOptions() {
+    var rate = parseFloat(rateEl.value);
+    return {
+      title: 'Playground',
+      periodLabel: 'Year',
+      rate: isFinite(rate) ? rate : null,
+      showNPV: npvEl.checked,
+      compact: compactEl.checked,
+      theme: themeEl.value,
+      flows: JSON.parse(flowsEl.value),
+      onFlowClick: function (flow) {
+        status.textContent = 'Clicked: period ' + flow.t + ', amount ' + flow.amount +
+          (flow.label ? ' (' + flow.label + ')' : '');
+      }
+    };
+  }
+
+  var play;
+  try {
+    play = new HMCashFlowDiagram('#play', playOptions());
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+  }
+
+  document.getElementById('play-apply').addEventListener('click', function () {
+    try {
+      play.update(playOptions());
+      status.textContent = 'Applied.';
+    } catch (err) {
+      status.textContent = 'Error: ' + err.message;
+    }
+  });
+
+  document.getElementById('play-random').addEventListener('click', function () {
+    var flows = [{ t: 0, amount: -1000, label: 'Investment' }];
+    for (var t = 1; t <= 6; t++) {
+      flows.push({ t: t, amount: Math.round((Math.random() * 900 - 250) / 10) * 10 });
+    }
+    flowsEl.value = JSON.stringify(flows, null, 2);
+    play.update(playOptions());
+    status.textContent = 'Randomized.';
+  });
+
+  function download(href, name) {
+    var a = document.createElement('a');
+    a.href = href;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  document.getElementById('play-svg').addEventListener('click', function () {
+    var blob = new Blob([play.exportSVG()], { type: 'image/svg+xml' });
+    var url = URL.createObjectURL(blob);
+    download(url, 'cash-flow-diagram.svg');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  document.getElementById('play-png').addEventListener('click', function () {
+    play.exportPNG(2).then(function (dataUrl) {
+      download(dataUrl, 'cash-flow-diagram.png');
+    }).catch(function (err) {
+      status.textContent = 'PNG export failed: ' + err.message;
+    });
+  });
+})();
+</script>
+</body>
+</html>
